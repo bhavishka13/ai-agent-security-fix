@@ -255,3 +255,65 @@ def test_a_string_false_cannot_approve_the_discount(running):
     state = client.json("/api/state")[1]
     assert state["items"][1]["tool"] == "apply_discount" and state["items"][1]["status"] == "pending"
     assert not any(e["event"] in ("approved", "denied") for e in client.json("/api/audit")[1]["entries"])
+
+
+# ---- The item id must be a real JSON integer ---------------------------------------------
+
+NOT_INTEGERS = ["2", "two", "", " 2", "2.0", 2.0, 2.5, 1.0, None, True, False, [], [2], {}, {"id": 2}]
+
+
+def pending_everywhere(client):
+    items = client.json("/api/state")[1]["items"]
+    return [item["status"] for item in items] == ["pending"] * 4
+
+
+@pytest.mark.parametrize("value", NOT_INTEGERS, ids=repr)
+@pytest.mark.parametrize("approve", [True, False])
+def test_an_item_id_that_is_not_a_json_integer_is_refused_and_does_nothing(running, value, approve):
+    client, log = running
+    client.json("/api/analyze", {"text": SAMPLE})
+    entries_before = log.read_text(encoding="utf-8")
+
+    status, body = client.json("/api/decide", {"id": value, "approve": approve, "by": "Ada", "reason": "why"})
+
+    assert status == 400 and "integer" in body["error"]
+    assert pending_everywhere(client)  # nothing was approved, denied or run (not even item 1 or 2)
+    assert log.read_text(encoding="utf-8") == entries_before  # and nothing was written to the audit log
+    assert client.json("/api/audit")[1]["verification"]["ok"]
+
+
+def test_a_missing_item_id_is_refused_and_does_nothing(running):
+    client, log = running
+    client.json("/api/analyze", {"text": SAMPLE})
+    entries_before = log.read_text(encoding="utf-8")
+    status, body = client.json("/api/decide", {"approve": True, "by": "Ada"})
+    assert status == 400 and "error" in body
+    assert pending_everywhere(client) and log.read_text(encoding="utf-8") == entries_before
+
+
+@pytest.mark.parametrize("value", [0, -1, 5, 999, 10**30])
+def test_an_integer_id_that_matches_no_waiting_item_is_refused_and_does_nothing(running, value):
+    client, log = running
+    client.json("/api/analyze", {"text": SAMPLE})
+    entries_before = log.read_text(encoding="utf-8")
+    status, body = client.json("/api/decide", {"id": value, "approve": True, "by": "Ada"})
+    assert status == 400 and "not waiting" in body["error"]
+    assert pending_everywhere(client) and log.read_text(encoding="utf-8") == entries_before
+
+
+def test_real_integer_ids_still_approve_and_deny_the_right_items(running):
+    client, _ = running
+    client.json("/api/analyze", {"text": SAMPLE})
+    status, state = client.json("/api/decide", {"id": 4, "approve": True, "by": "Ada"})
+    assert status == 200 and [i["status"] for i in state["items"]] == ["pending", "pending", "pending", "approved"]
+    status, state = client.json("/api/decide", {"id": 1, "approve": False, "by": "Ada"})
+    assert status == 200 and [i["status"] for i in state["items"]] == ["denied", "pending", "pending", "approved"]
+    assert [(e["item"], e["event"]) for e in client.json("/api/audit")[1]["entries"][:2]] == [(1, "denied"), (4, "approved")]
+
+
+def test_a_string_id_cannot_decide_an_item(running):
+    # The old code turned the text "2" into the number 2 and carried out the action.
+    client, _ = running
+    client.json("/api/analyze", {"text": SAMPLE})
+    assert client.json("/api/decide", {"id": "2", "approve": True, "by": "Ada"})[0] == 400
+    assert client.json("/api/state")[1]["items"][1]["status"] == "pending"

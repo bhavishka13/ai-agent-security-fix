@@ -64,8 +64,11 @@ class App:
             return self.state()
 
     def decide(self, item_id: int, approve: bool, by: str = "", reason: str = "") -> dict:
-        # Only a real JSON true or false counts. Text such as "false" or "no", and numbers, are refused
-        # before anything is decided, run or written to the audit log.
+        # Only a real JSON integer id and a real JSON true or false count. Text such as "2" or "false",
+        # decimals, booleans, null, lists and objects are refused before anything is decided, run or
+        # written to the audit log. (A bool is a kind of int in Python, so it is ruled out by name.)
+        if not isinstance(item_id, int) or isinstance(item_id, bool):
+            raise ValueError("id must be a whole number (a JSON integer).")
         if not isinstance(approve, bool):
             raise ValueError("approve must be true or false (a JSON Boolean).")
         by = clean_text(by, MAX_NAME, "The name") or "unidentified user"
@@ -142,7 +145,7 @@ class Handler(BaseHTTPRequestHandler):
             if self.path == "/api/analyze":
                 return self.send_json(200, app.analyze(str(data.get("text", ""))))
             if self.path == "/api/decide":
-                return self.send_json(200, app.decide(int(data["id"]), data["approve"], data.get("by", ""), data.get("reason", "")))
+                return self.send_json(200, app.decide(data["id"], data["approve"], data.get("by", ""), data.get("reason", "")))
         except (ValueError, KeyError, TypeError) as problem:
             return self.send_json(400, {"error": str(problem)})
         self.send_json(404, {"error": "Not found."})
