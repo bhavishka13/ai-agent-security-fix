@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WorkflowIQ</title>
+<style>
+  :root { --ink:#1b2430; --muted:#5b6776; --line:#dde3ea; --bg:#f4f6f9; --card:#fff; --blue:#0f62fe;
+          --green:#198038; --amber:#b28600; --red:#da1e28; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.45 system-ui, "Segoe UI", sans-serif; color:var(--ink); background:var(--bg); }
+  header { background:#161b22; color:#fff; padding:18px 28px; }
+  header h1 { margin:0; font-size:22px; }
+  header p { margin:2px 0 0; color:#b7c0cc; }
+  main { max-width:1100px; margin:0 auto; padding:20px; display:grid; gap:18px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px 18px; }
+  h2 { margin:0 0 10px; font-size:17px; }
+  textarea { width:100%; height:150px; font:14px/1.4 ui-monospace, Consolas, monospace; padding:10px; border:1px solid var(--line); border-radius:8px; }
+  button { font:inherit; border:0; border-radius:8px; padding:8px 14px; cursor:pointer; background:var(--blue); color:#fff; }
+  button.plain { background:#e8ecf1; color:var(--ink); }
+  button.yes { background:var(--green); } button.no { background:var(--red); }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:10px; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; }
+  .kpi b { display:block; font-size:28px; }
+  .kpi span { color:var(--muted); }
+  .two { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:18px; }
+  @media (max-width:850px) { .two { grid-template-columns:1fr; } }
+  .badge { display:inline-block; font-size:12px; font-weight:600; padding:2px 8px; border-radius:99px; color:#fff; margin-right:6px; }
+  .low { background:var(--green); } .medium { background:var(--amber); } .high { background:var(--red); }
+  .badge.auto, .badge.approved { background:var(--green); } .badge.pending { background:var(--amber); }
+  .badge.blocked, .badge.denied { background:var(--red); } .badge.tag { background:#e8ecf1; color:var(--ink); }
+  .step { border-top:1px solid var(--line); padding:10px 0; }
+  .step:first-child { border-top:0; }
+  .step ul { margin:6px 0 0; padding-left:20px; color:var(--muted); }
+  .item { border:1px solid var(--line); border-radius:8px; padding:10px 12px; margin-bottom:10px; }
+  .item.pending { border-color:var(--amber); background:#fffbea; }
+  .item dl { margin:6px 0; display:grid; grid-template-columns:90px 1fr; gap:2px 8px; font-size:13px; }
+  .item dt { color:var(--muted); } .item dd { margin:0; word-break:break-word; }
+  .muted { color:var(--muted); }
+  svg text { font:12px system-ui, sans-serif; }
+</style>
+</head>
+<body>
+<header>
+  <h1>WorkflowIQ</h1>
+  <p>Find what to automate, spot the risks, and keep a person in charge of the sensitive decisions.</p>
+</header>
+<main>
+  <section class="card">
+    <h2>1. Your workflow</h2>
+    <p class="muted">One step per line. Paste it, or choose a .txt file. The file is read in your browser.</p>
+    <textarea id="text" placeholder="1. A customer fills in the contact form&#10;2. Staff manually copy the details into a spreadsheet"></textarea>
+    <div class="row">
+      <button id="analyze">Analyse workflow</button>
+      <button id="sample" class="plain">Load sample</button>
+      <input id="file" type="file" accept=".txt,.md,text/plain">
+    </div>
+  </section>
+
+  <section id="results" hidden>
+    <div class="kpis" id="kpis"></div>
+    <div class="two" style="margin-top:18px">
+      <div class="card"><h2>2. Process map</h2><div id="map"></div></div>
+      <div class="card"><h2>4. Approval Desk</h2>
+        <p class="muted">Every proposed action runs through the sales assistant's real rules. What needs a person waits here.</p>
+        <div id="desk"></div></div>
+    </div>
+    <div class="card" style="margin-top:18px"><h2>3. Risks and recommendations</h2><div id="steps"></div></div>
+  </section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const COLORS = { low: "#198038", medium: "#b28600", high: "#da1e28" };
+const STATUS_TEXT = { auto: "done within policy", pending: "needs a person", blocked: "refused by rules",
+                      approved: "approved and done", denied: "denied" };
+
+// Everything from the workflow is untrusted. It is only ever added as text, never as HTML.
+function el(tag, props = {}, ...kids) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(props)) {
+    if (key === "class") node.className = value; else node.setAttribute(key, value);
+  }
+  node.append(...kids);
+  return node;
+}
+function svg(tag, props = {}, text) {
+  const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [key, value] of Object.entries(props)) node.setAttribute(key, value);
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+async function api(path, body) {
+  const options = body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {};
+  const response = await fetch(path, options);
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || "Something went wrong.");
+  return data;
+}
+const badge = (cls, text) => el("span", { class: "badge " + cls }, text);
+const itemFor = (state, step) => state.items.find(i => i.id === step.item_id);
+
+function renderKpis(state) {
+  const t = state.totals;
+  const waiting = state.items.filter(i => i.status === "pending").length;
+  const cards = [["Steps", t.steps], ["Can be automated", t.automatable], ["High risk", t.high_risk],
+                 ["Waiting for a person", waiting]];
+  $("kpis").replaceChildren(...cards.map(([label, value]) =>
+    el("div", { class: "card kpi" }, el("b", {}, String(value)), el("span", {}, label))));
+}
+
+function renderMap(state) {
+  const width = 520, boxHeight = 52, gap = 26;
+  const height = state.steps.length * (boxHeight + gap);
+  const root = svg("svg", { viewBox: `0 0 ${width} ${height}`, width: "100%", role: "img", "aria-label": "Process map" });
+  state.steps.forEach((step, i) => {
+    const y = i * (boxHeight + gap);
+    const item = itemFor(state, step);
+    if (i > 0) root.append(svg("path", { d: `M${width / 2} ${y - gap} V${y - 4}`, stroke: "#9aa5b3", "stroke-width": 2, fill: "none" }),
+                           svg("path", { d: `M${width / 2 - 5} ${y - 9} L${width / 2} ${y - 3} L${width / 2 + 5} ${y - 9}`, stroke: "#9aa5b3", "stroke-width": 2, fill: "none" }));
+    root.append(svg("rect", { x: 4, y, width: width - 8, height: boxHeight, rx: 8, fill: "#fff", stroke: COLORS[step.risk], "stroke-width": 2 }));
+    root.append(svg("rect", { x: 4, y, width: 8, height: boxHeight, rx: 4, fill: COLORS[step.risk] }));
+    const label = step.text.length > 62 ? step.text.slice(0, 61) + "\u2026" : step.text;
+    root.append(svg("text", { x: 24, y: y + 21 }, `${step.number}. ${label}`));
+    const tags = [step.risk + " risk"];
+    if (step.automatable) tags.push("AUTOMATE");
+    if (item) tags.push("DESK: " + STATUS_TEXT[item.status]);
+    root.append(svg("text", { x: 24, y: y + 40, fill: "#5b6776" }, tags.join("  \u00b7  ")));
+  });
+  $("map").replaceChildren(root);
+}
+
+function renderSteps(state) {
+  $("steps").replaceChildren(...state.steps.map(step => {
+    const notes = [...step.risks, ...step.advice];
+    return el("div", { class: "step" },
+      badge(step.risk, step.risk + " risk"),
+      step.automatable ? badge("tag", "automate") : "",
+      el("b", {}, `${step.number}. ${step.text}`),
+      notes.length ? el("ul", {}, ...notes.map(n => el("li", {}, n))) : el("div", { class: "muted" }, "No risks found."));
+  }));
+}
+
+function renderDesk(state) {
+  if (!state.items.length) {
+    $("desk").replaceChildren(el("p", { class: "muted" }, "No step needs the assistant's tools."));
+    return;
+  }
+  $("desk").replaceChildren(...state.items.map(item => {
+    const rows = Object.entries(item.args).flatMap(([k, v]) => [el("dt", {}, k), el("dd", {}, String(v))]);
+    const card = el("div", { class: "item " + item.status },
+      badge(item.status, STATUS_TEXT[item.status]), el("b", {}, item.tool + " (step " + item.step + ")"),
+      el("dl", {}, ...rows), el("div", { class: "muted" }, item.note));
+    if (item.status === "pending") {
+      const yes = el("button", { class: "yes" }, "Approve");
+      const no = el("button", { class: "no" }, "Deny");
+      yes.onclick = () => decide(item.id, true);
+      no.onclick = () => decide(item.id, false);
+      card.append(el("div", { class: "row" }, yes, no));
+    }
+    return card;
+  }));
+}
+
+function render(state) {
+  $("results").hidden = !state.totals;
+  if (!state.totals) return;
+  renderKpis(state); renderMap(state); renderSteps(state); renderDesk(state);
+}
+async function run(task) {
+  try { render(await task()); } catch (error) { alert(error.message); }
+}
+const decide = (id, approve) => run(() => api("/api/decide", { id, approve }));
+
+$("analyze").onclick = () => run(() => api("/api/analyze", { text: $("text").value }));
+$("sample").onclick = async () => { $("text").value = (await api("/api/sample")).text; };
+$("file").onchange = async event => {
+  const file = event.target.files[0];
+  if (file) $("text").value = await file.text();
+};
+</script>
+</body>
+</html>
