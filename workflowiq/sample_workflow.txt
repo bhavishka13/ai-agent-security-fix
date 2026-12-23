@@ -1,0 +1,7 @@
+1. A customer fills in the contact form on the website
+2. Staff manually copy the customer details into a spreadsheet every day
+3. Staff look up the customer record in the CRM
+4. Staff offer the customer a 15% discount to close the deal
+5. Staff send the customer an email with the quote
+6. Staff book a demo meeting with the customer
+7. Staff export the weekly sales numbers and forward them to the vendor
