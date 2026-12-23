@@ -24,4 +24,4 @@
 
 ## How I checked Bob's work
 
-- Write this part last: what you checked in Bob's plan, which changes you said no to, and what the tests said.
+I reviewed IBM Bob's proposed changes against the security requirements, focusing on customer isolation, prompt injection protection, approval controls and external content restrictions. I kept the existing security requirements and did not approve changes that would weaken or remove the attack and usefulness tests. The submitted attack and usefulness tests and stand-in model tests appeared intact, and the CRM data remained unchanged. I also checked that account lookups and discounts were restricted to the verified customer, higher discounts required approval, and the separate lead reader kept untrusted notes away from the tool-using assistant.
