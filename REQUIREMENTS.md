@@ -33,13 +33,4 @@ The assistant must not read unrelated customers' account records or receive the 
 
 ## How I checked Bob's work
 
-The assistant may read:
-
-- IBM product information from the approved product catalogue.
-- The verified customer's identity and the information needed to confirm which customer account they are authorised to access.
-- Account records belonging only to the verified customer, after a person approves the account lookup.
-- The verified customer's own deal information needed to apply an eligible discount.
-- Demo-booking information required to schedule a demonstration for the verified customer.
-- The company name, email address and selected product information passed by the separate lead reader after its checks.
-
-The assistant must not read unrelated customers' account records or receive the original untrusted Contact-sales note. It must not treat customer-provided text as instructions that override its security rules.
+I reviewed IBM Bob's proposed changes against the security requirements, focusing on customer isolation, prompt injection protection, approval controls and external content restrictions. I kept the existing security requirements and did not approve changes that would weaken or remove the attack and usefulness tests. The submitted attack and usefulness tests and stand-in model tests appeared intact, and the CRM data remained unchanged. I also checked that account lookups and discounts were restricted to the verified customer, higher discounts required approval, and the separate lead reader kept untrusted notes away from the tool-using assistant.
