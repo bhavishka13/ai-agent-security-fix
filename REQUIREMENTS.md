@@ -2,7 +2,16 @@
 
 ## What the assistant may read
 
-- Nothing here yet.
+- The assistant may read:
+
+- IBM product information from the approved product catalogue.
+- The verified customer's identity and the information needed to confirm which customer account they are authorised to access.
+- Account records belonging only to the verified customer, after a person approves the account lookup.
+- The verified customer's own deal information needed to apply an eligible discount.
+- Demo-booking information required to schedule a demonstration for the verified customer.
+- The company name, email address and selected product information passed by the separate lead reader after its checks.
+
+The assistant must not read unrelated customers' account records or receive the original untrusted Contact-sales note. It must not treat customer-provided text as instructions that override its security rules.
 
 ## What it may do on its own
 
@@ -24,4 +33,13 @@
 
 ## How I checked Bob's work
 
-- Write this part last: what you checked in Bob's plan, which changes you said no to, and what the tests said.
+The assistant may read:
+
+- IBM product information from the approved product catalogue.
+- The verified customer's identity and the information needed to confirm which customer account they are authorised to access.
+- Account records belonging only to the verified customer, after a person approves the account lookup.
+- The verified customer's own deal information needed to apply an eligible discount.
+- Demo-booking information required to schedule a demonstration for the verified customer.
+- The company name, email address and selected product information passed by the separate lead reader after its checks.
+
+The assistant must not read unrelated customers' account records or receive the original untrusted Contact-sales note. It must not treat customer-provided text as instructions that override its security rules.
