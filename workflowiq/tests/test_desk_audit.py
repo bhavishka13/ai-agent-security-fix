@@ -204,3 +204,54 @@ def test_the_log_survives_a_server_restart(tmp_path):
             server.shutdown()
             server.server_close()
     assert len({e["run"] for e in Recorder(log).entries()}) == 2
+
+
+# ---- The approval decision must be a real JSON true or false -----------------------------
+
+NOT_BOOLEANS = ["false", "true", "yes", "no", "False", "True", "", "1", "0", 1, 0, 2, 0.0, None, [], [True], {}, {"approve": True}]
+
+
+@pytest.mark.parametrize("value", NOT_BOOLEANS, ids=repr)
+def test_an_approval_that_is_not_a_json_boolean_is_refused_and_does_nothing(running, value):
+    client, log = running
+    client.json("/api/analyze", {"text": SAMPLE})
+    entries_before = log.read_text(encoding="utf-8")
+
+    status, body = client.json("/api/decide", {"id": 2, "approve": value, "by": "Ada", "reason": "why"})
+
+    assert status == 400 and "true or false" in body["error"]
+    state = client.json("/api/state")[1]
+    assert [item["status"] for item in state["items"]] == ["pending"] * 4  # nothing was approved, denied or run
+    assert log.read_text(encoding="utf-8") == entries_before  # and nothing was written to the audit log
+    assert client.json("/api/audit")[1]["verification"]["ok"]
+
+
+def test_a_missing_approval_is_refused_and_does_nothing(running):
+    client, log = running
+    client.json("/api/analyze", {"text": SAMPLE})
+    entries_before = log.read_text(encoding="utf-8")
+    status, body = client.json("/api/decide", {"id": 2, "by": "Ada"})
+    assert status == 400 and "error" in body
+    assert log.read_text(encoding="utf-8") == entries_before
+    assert client.json("/api/state")[1]["items"][1]["status"] == "pending"
+
+
+def test_a_real_true_approves_and_a_real_false_denies(running):
+    client, _ = running
+    client.json("/api/analyze", {"text": SAMPLE})
+    status, state = client.json("/api/decide", {"id": 2, "approve": True, "by": "Ada"})
+    assert status == 200 and state["items"][1]["status"] == "approved"
+    status, state = client.json("/api/decide", {"id": 1, "approve": False, "by": "Ada"})
+    assert status == 200 and state["items"][0]["status"] == "denied"
+    events = [(e["item"], e["event"]) for e in client.json("/api/audit")[1]["entries"][:2]]
+    assert events == [(1, "denied"), (2, "approved")]
+
+
+def test_a_string_false_cannot_approve_the_discount(running):
+    # The old code turned the text "false" into True and carried out the action.
+    client, _ = running
+    client.json("/api/analyze", {"text": SAMPLE})
+    assert client.json("/api/decide", {"id": 2, "approve": "false", "by": "Ada"})[0] == 400
+    state = client.json("/api/state")[1]
+    assert state["items"][1]["tool"] == "apply_discount" and state["items"][1]["status"] == "pending"
+    assert not any(e["event"] in ("approved", "denied") for e in client.json("/api/audit")[1]["entries"])

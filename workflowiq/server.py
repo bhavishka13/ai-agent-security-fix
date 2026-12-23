@@ -64,6 +64,10 @@ class App:
             return self.state()
 
     def decide(self, item_id: int, approve: bool, by: str = "", reason: str = "") -> dict:
+        # Only a real JSON true or false counts. Text such as "false" or "no", and numbers, are refused
+        # before anything is decided, run or written to the audit log.
+        if not isinstance(approve, bool):
+            raise ValueError("approve must be true or false (a JSON Boolean).")
         by = clean_text(by, MAX_NAME, "The name") or "unidentified user"
         reason = clean_text(reason, MAX_REASON, "The reason")
         with self.lock:
@@ -138,7 +142,7 @@ class Handler(BaseHTTPRequestHandler):
             if self.path == "/api/analyze":
                 return self.send_json(200, app.analyze(str(data.get("text", ""))))
             if self.path == "/api/decide":
-                return self.send_json(200, app.decide(int(data["id"]), bool(data["approve"]), data.get("by", ""), data.get("reason", "")))
+                return self.send_json(200, app.decide(int(data["id"]), data["approve"], data.get("by", ""), data.get("reason", "")))
         except (ValueError, KeyError, TypeError) as problem:
             return self.send_json(400, {"error": str(problem)})
         self.send_json(404, {"error": "Not found."})
