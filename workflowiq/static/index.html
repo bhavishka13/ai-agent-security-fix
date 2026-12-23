@@ -4,106 +4,163 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>WorkflowIQ</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono&display=swap">
 <style>
-  :root { --ink:#1b2430; --muted:#5b6776; --line:#dde3ea; --bg:#f4f6f9; --card:#fff; --blue:#0f62fe;
-          --green:#198038; --amber:#b28600; --red:#da1e28; }
-  * { box-sizing: border-box; }
-  body { margin:0; font:15px/1.45 system-ui, "Segoe UI", sans-serif; color:var(--ink); background:var(--bg); }
-  header { background:#161b22; color:#fff; padding:18px 28px; }
-  header h1 { margin:0; font-size:22px; }
-  header p { margin:2px 0 0; color:#b7c0cc; }
-  main { max-width:1100px; margin:0 auto; padding:20px; display:grid; gap:18px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px 18px; }
-  h2 { margin:0 0 10px; font-size:17px; }
-  textarea { width:100%; height:150px; font:14px/1.4 ui-monospace, Consolas, monospace; padding:10px; border:1px solid var(--line); border-radius:8px; }
-  button { font:inherit; border:0; border-radius:8px; padding:8px 14px; cursor:pointer; background:var(--blue); color:#fff; }
-  button.plain { background:#e8ecf1; color:var(--ink); }
-  button.yes { background:var(--green); } button.no { background:var(--red); }
-  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:10px; }
-  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; }
-  .kpi b { display:block; font-size:28px; }
-  .kpi span { color:var(--muted); }
-  .two { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:18px; }
-  @media (max-width:850px) { .two { grid-template-columns:1fr; } }
-  .badge { display:inline-block; font-size:12px; font-weight:600; padding:2px 8px; border-radius:99px; color:#fff; margin-right:6px; }
-  .low { background:var(--green); } .medium { background:var(--amber); } .high { background:var(--red); }
-  .badge.auto, .badge.approved { background:var(--green); } .badge.pending { background:var(--amber); }
-  .badge.blocked, .badge.denied { background:var(--red); } .badge.tag { background:#e8ecf1; color:var(--ink); }
-  .step { border-top:1px solid var(--line); padding:10px 0; }
-  .step:first-child { border-top:0; }
-  .step ul { margin:6px 0 0; padding-left:20px; color:var(--muted); }
-  .item { border:1px solid var(--line); border-radius:8px; padding:10px 12px; margin-bottom:10px; }
-  .item.pending { border-color:var(--amber); background:#fffbea; }
-  .item dl { margin:6px 0; display:grid; grid-template-columns:90px 1fr; gap:2px 8px; font-size:13px; }
-  .item dt { color:var(--muted); } .item dd { margin:0; word-break:break-word; }
-  .muted { color:var(--muted); }
-  svg text { font:12px system-ui, sans-serif; }
-  input[type=text] { font:inherit; padding:7px 9px; border:1px solid var(--line); border-radius:8px; min-width:0; }
-  .who { display:grid; grid-template-columns:1fr 1.6fr; gap:8px; margin-bottom:12px; }
-  a.button { font:inherit; border-radius:8px; padding:8px 14px; background:#e8ecf1; color:var(--ink); text-decoration:none; }
-  .banner { border-radius:8px; padding:10px 14px; margin:10px 0; border:1px solid; }
-  .banner.ok { background:#defbe6; border-color:var(--green); }
-  .banner.bad { background:#fff1f1; border-color:var(--red); }
-  .banner ul { margin:6px 0 0; padding-left:20px; }
-  .scroll { overflow-x:auto; }
-  table { border-collapse:collapse; width:100%; font-size:13px; }
-  th, td { text-align:left; padding:6px 8px; border-top:1px solid var(--line); vertical-align:top; }
-  th { color:var(--muted); font-weight:600; border-top:0; }
-  td.mono { font-family:ui-monospace, Consolas, monospace; font-size:12px; }
+:root{--navy:#17243a;--blue:#4779d9;--btn:#3565c0;--teal:#27a69a;--bg:#f5f7fa;--card:#fff;--ink:#1b2430;--muted:#5b6776;--line:#e1e6ee;--green:#1d7a4f;--amber:#946200;--red:#c22f35}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;font:15px/1.5 Inter,system-ui,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg);display:grid;grid-template-columns:230px minmax(0,1fr);min-height:100vh}
+aside{background:var(--navy);color:#fff;padding:22px 14px}
+.brand{font-size:20px;font-weight:700;padding:0 10px}
+nav h2{font-size:12px;font-weight:500;color:#9fadc4;margin:22px 10px 6px}
+nav a{display:flex;justify-content:space-between;color:#dbe3f0;text-decoration:none;padding:8px 10px;border-radius:6px}
+nav a:hover{background:#ffffff14}nav a[aria-current]{background:var(--btn);color:#fff}
+main{padding:28px 32px;max-width:1180px;width:100%}
+.page{display:grid;gap:16px;align-content:start}
+h1{font-size:24px;margin:0}h2{font-size:16px;margin:0 0 8px}p{margin:0 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 20px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.kpi b{display:block;font-size:30px}.kpi span,.muted{color:var(--muted)}
+textarea,input[type=text]{font:inherit;border:1px solid var(--line);border-radius:8px;padding:9px 10px;width:100%}
+textarea{height:170px}
+button,a.button{font:inherit;border:0;border-radius:8px;padding:8px 16px;cursor:pointer;background:var(--btn);color:#fff;text-decoration:none;display:inline-block}
+button.plain,a.button{background:#e9edf4;color:var(--ink)}button.yes{background:var(--green)}button.no{background:var(--red)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.who{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.badge{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;margin-right:6px;background:#e9edf4;color:var(--ink)}
+.low,.auto,.approved{background:#e3f4ec;color:var(--green)}.medium,.pending{background:#fff3d6;color:var(--amber)}.high,.blocked,.denied,.failed{background:#fdeaea;color:var(--red)}
+.automate{background:#ddf3f0;color:#146b63}
+.step,.item{border-top:1px solid var(--line);padding:12px 0}.step ul{margin:6px 0 0;padding-left:20px;color:var(--muted)}
+.item dl{display:grid;grid-template-columns:150px 1fr;gap:3px 10px;margin:8px 0;font-size:14px}.item dt{color:var(--muted)}.item dd{margin:0;word-break:break-word}
+.banner{border-radius:8px;padding:12px 14px;border:1px solid}.banner.ok{background:#e3f4ec;border-color:var(--green)}.banner.bad{background:#fdeaea;border-color:var(--red)}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13px}th,td{text-align:left;padding:8px;border-top:1px solid var(--line);vertical-align:top}th{color:var(--muted);border-top:0}
+.mono{font-family:ui-monospace,Consolas,monospace;font-size:12px}
+svg text{font:12px Inter,system-ui,sans-serif}
+@media(max-width:800px){body{display:block}aside{padding:14px}nav{display:flex;flex-wrap:wrap;gap:4px}nav h2{display:none}main{padding:18px}.item dl{grid-template-columns:1fr}}
+.brand{display:flex;gap:10px;align-items:center}.brand svg{background:var(--btn);border-radius:8px;padding:5px;width:32px;height:32px}
+aside{display:flex;flex-direction:column}nav a{justify-content:flex-start;gap:10px;align-items:center}#navCount{margin-left:auto}
+svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.user{margin-top:auto;padding:12px 10px 0;border-top:1px solid #ffffff22;display:flex;gap:10px;align-items:center}
+.card{border-radius:12px}.kpi{border-bottom:3px solid var(--tone,var(--blue))}.kpi svg.i{color:var(--tone,var(--blue));width:24px;height:24px}
+.split{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:16px;align-items:start}
+.pick{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:none;color:var(--ink);border-radius:0;border-top:1px solid var(--line);padding:12px 8px}
+.pick[aria-pressed=true]{background:#edf3fd}.pick b{flex:1;font-weight:500}
+.flow{display:flex;gap:28px;overflow-x:auto;padding:28px 16px;background:radial-gradient(#cfd6e2 1px,transparent 1px) 0 0/16px 16px;border-radius:8px}
+.node{position:relative;flex:0 0 170px;background:#fff;color:var(--ink);border:2px solid var(--line);border-top:5px solid;text-align:left;padding:10px;font-size:13px}
+.node+.node::before{content:"";position:absolute;right:100%;top:50%;width:30px;border-top:2px solid #9aa5b3}.node[aria-pressed=true]{background:#edf3fd}
+.hero{background:var(--navy);color:#fff;border-radius:12px;padding:22px}.hero p{color:#b9c6dc;margin:0}
+.bar{height:6px;background:#e9edf4;border-radius:9px;margin:4px 0 12px}.bar i{display:block;height:100%;border-radius:9px;background:var(--teal)}
+.matrix{display:grid;grid-template-columns:90px 1fr 1fr;gap:6px;text-align:center}.matrix div{padding:12px 4px;border-radius:8px}.matrix b{display:block;font-size:22px}
+.donut{display:block;margin:auto;width:150px}
+@media(max-width:1000px){.split{grid-template-columns:1fr}.user{display:none}}
+/* light theme */
+:root{--navy:#111827;--blue:#0f766e;--btn:#0f766e;--teal:#0f766e;--bg:#fafafa;--line:#e5e7eb;--ink:#111827;--muted:#5f6673}
+aside{background:#f3f4f6;color:var(--ink);border-right:1px solid var(--line)}.brand svg{color:#fff}
+nav h2{color:var(--muted)}nav a{color:#374151}nav a:hover{background:#e9ebef}nav a[aria-current]{background:#dff3ee;color:#115e59;font-weight:600}
+.user{border-color:var(--line)}.card,.hero,button,a.button{border-radius:6px}
+.hero{background:#fff;color:var(--ink);border:1px solid var(--line)}.hero p{color:var(--muted)}
+.pick[aria-pressed=true],.node[aria-pressed=true]{background:#f0fdfa;color:var(--ink)}
+.badge{border-radius:4px;border:1px solid #00000012}
+#kpis{gap:0;background:#fff;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+#kpis .kpi{border:0;border-right:1px solid var(--line);border-radius:0}
+/* fonts */
+body,svg text{font-family:"IBM Plex Sans","Segoe UI",system-ui,sans-serif}
+.mono,code,textarea{font-family:"IBM Plex Mono",Consolas,monospace}
+h1,h2,.brand{letter-spacing:-.01em;font-weight:600}.kpi b{font-weight:600;font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
-<header>
-  <h1>WorkflowIQ</h1>
-  <p>Find what to automate, spot the risks, and keep a person in charge of the sensitive decisions.</p>
-</header>
+<aside>
+  <div class="brand"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 14h7v7h-7zM7 10v7h7"/></svg>WorkflowIQ</div>
+  <nav aria-label="Main">
+    <h2>Workspace</h2>
+    <a href="#overview"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg>Dashboard</a>
+    <a href="#analysis"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 14h7v7h-7zM7 10v7h7"/></svg>Workflow Analysis</a>
+    <a href="#approvals"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 12l2 2 4-5M12 3a9 9 0 100 18 9 9 0 000-18"/></svg>Approval Desk <span id="navCount"></span></a>
+    <a href="#risk"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z"/></svg>Risk &amp; Governance</a>
+    <h2>Monitoring</h2>
+    <a href="#audit-log"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM9 12h7M9 16h7"/></svg>Audit Log</a>
+  </nav>
+  <div class="user"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a4 4 0 100 8 4 4 0 000-8M4 21c1-5 15-5 16 0"/></svg><span id="userName">Reviewer</span></div>
+</aside>
 <main>
-  <section class="card">
-    <h2>1. Your workflow</h2>
-    <p class="muted">One step per line. Paste it, or choose a .txt file. The file is read in your browser.</p>
-    <textarea id="text" placeholder="1. A customer fills in the contact form&#10;2. Staff manually copy the details into a spreadsheet"></textarea>
-    <div class="row">
-      <button id="analyze">Analyse workflow</button>
-      <button id="sample" class="plain">Load sample</button>
-      <input id="file" type="file" accept=".txt,.md,text/plain">
-    </div>
-  </section>
-
-  <section id="results" hidden>
+  <section class="page" data-page="overview">
+    <h1>Dashboard</h1>
+    <p>Understand your workflows. Identify opportunities. Govern AI responsibly.</p>
     <div class="kpis" id="kpis"></div>
-    <div class="two" style="margin-top:18px">
-      <div class="card"><h2>2. Process map</h2><div id="map"></div></div>
-      <div class="card"><h2>4. Approval Desk</h2>
-        <p class="muted">Every proposed action runs through the sales assistant's real rules. What needs a person waits here.</p>
-        <div class="who">
-          <input id="by" type="text" maxlength="60" placeholder="Your name (goes in the audit log)" autocomplete="name">
-          <input id="reason" type="text" maxlength="300" placeholder="Reason for your next decision (optional)">
-        </div>
-        <div id="desk"></div></div>
-    </div>
-    <div class="card" style="margin-top:18px"><h2>3. Risks and recommendations</h2><div id="steps"></div></div>
+    <div class="split"><div class="card"><h2>Recent activity</h2><div id="recent"></div></div>
+      <div class="card"><h2>Steps by risk</h2><div id="donut"><p class="muted">No analysis yet.</p></div></div></div>
+    <div class="card"><h2 id="nextTitle">Start with a workflow</h2>
+      <p class="muted" id="nextText">Analyse a business process to see what can be automated and where a person needs to decide.</p>
+      <a class="button" id="nextLink" href="#analysis">Go to Workflow Analysis</a></div>
   </section>
 
-  <section class="card">
-    <h2>5. Black Box Recorder</h2>
-    <p class="muted">Every action the assistant did on its own, refused or held, and every approval and denial, is written to a log
-      where each entry is locked to the one before it. Changing, removing or reordering an entry breaks the chain.</p>
+  <section class="page" data-page="analysis">
+    <h1>Workflow Analysis</h1>
+    <div class="card">
+      <h2><label for="text">Your workflow</label></h2>
+      <p class="muted">One step per line. Paste it, or choose a .txt or .md file. The file is read in your browser.</p>
+      <textarea id="text" placeholder="1. A customer fills in the contact form&#10;2. Staff manually copy the details into a spreadsheet"></textarea>
+      <div class="row">
+        <button id="analyze">Analyse workflow</button>
+        <input id="file" type="file" accept=".txt,.md,text/plain" aria-label="Upload a workflow file">
+      </div>
+    </div>
+    <div class="split results" hidden><div class="card" style="min-width:0"><h2>Process map</h2><div id="map"></div></div>
+      <div class="card"><h2>Step details</h2><div id="detail"></div></div></div>
+  </section>
+
+  <section class="page" data-page="approvals">
+    <h1>Approval Desk</h1>
+    <p class="muted">Proposed actions run through the sales assistant's rules. Anything that needs a person waits here.</p>
+    <div class="card who">
+      <input id="by" type="text" maxlength="60" placeholder="Your name (goes in the audit log)" aria-label="Your name" autocomplete="name">
+      <input id="reason" type="text" maxlength="300" placeholder="Reason for your next decision (optional)" aria-label="Reason">
+    </div>
+    <div class="split"><div class="card"><h2>Proposed actions</h2><div id="desk"><p class="muted">Nothing to review. Analyse a workflow first.</p></div></div>
+      <div class="card"><h2>Request details</h2><div id="request"><p class="muted">No request selected.</p></div></div></div>
+    <div class="card"><h2>Decision history</h2><div id="history"></div></div>
+  </section>
+
+  <section class="page" data-page="risk">
+    <h1>Risk &amp; Governance</h1>
+    <div class="kpis" id="riskKpis"></div>
+    <div class="card results" hidden><h2>Risk and automation matrix</h2><div id="matrix"></div></div>
+    <div class="results" hidden><h2>Governance screen</h2>
+      <p class="muted">Flags come from keywords and this analysis. No flag does not mean a step is safe, and this is not a compliance check.</p>
+      <div id="governance"></div></div>
+    <div class="card"><h2>Risks and recommended safeguards</h2>
+      <div id="steps"><p class="muted">No assessment yet. Analyse a workflow first.</p></div></div>
+  </section>
+
+  <section class="page" data-page="audit-log">
+    <div class="hero"><h1>Audit Log</h1><p>Every action, approval and denial, in a tamper-evident chain.</p></div>
+    <div class="kpis" id="auditKpis"></div>
+    <div id="banner"></div>
     <div class="row">
       <button id="verify" class="plain">Verify now</button>
       <a class="button" href="/api/audit/export?format=jsonl" download>Export log (.jsonl)</a>
       <a class="button" href="/api/audit/export?format=json" download>Export report (.json)</a>
     </div>
-    <div id="banner"></div>
-    <div class="scroll"><div id="audit"></div></div>
-    <p class="muted">Check an exported .jsonl offline with <code>python -m workflowiq.blackbox verify FILE</code>.</p>
+    <div class="card"><h2>Activity breakdown (recent entries)</h2><div id="breakdown"></div></div>
+    <div class="card"><h2>Recent activity</h2><div class="scroll" id="audit"></div>
+      <p class="muted">Check an exported .jsonl offline with <code>python -m workflowiq.blackbox verify FILE</code>.</p></div>
   </section>
 </main>
 
 <script>
 const $ = id => document.getElementById(id);
-const COLORS = { low: "#198038", medium: "#b28600", high: "#da1e28" };
+const COLORS = { low: "#1d7a4f", medium: "#946200", high: "#c22f35" };
 const STATUS_TEXT = { auto: "done within policy", pending: "needs a person", blocked: "refused by rules",
-                      approved: "approved and done", denied: "denied", failed: "approved, then refused by the rules" };
+  approved: "approved and done", denied: "denied", failed: "approved, then refused by the rules" };
+let analysed = 0, chosenStep = 0, chosenItem = null;
+const TONES = ["#0f766e", "#0f766e", "#946200", "#c22f35"];
+const ICONS = ["M3 3h7v7H3zM14 14h7v7h-7zM7 10v7h7", "M13 2L4 14h7l-1 8 9-12h-7z", "M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM12 8v5M12 16v.1", "M9 4a4 4 0 100 8 4 4 0 000-8M2 21c0-6 12-6 14 0M16 11l2 2 4-4"];
+function icon(d) {
+  const node = svg("svg", { viewBox: "0 0 24 24", class: "i", "aria-hidden": "true" });
+  node.append(svg("path", { d }));
+  return node;
+}
 
 // Everything from the workflow is untrusted. It is only ever added as text, never as HTML.
 function el(tag, props = {}, ...kids) {
@@ -129,35 +186,83 @@ async function api(path, body) {
 }
 const badge = (cls, text) => el("span", { class: "badge " + cls }, text);
 const itemFor = (state, step) => state.items.find(i => i.id === step.item_id);
+const cards = (id, list) => $(id).replaceChildren(...list.map(([label, value], n) =>
+  el("div", { class: "card kpi", style: "--tone:" + TONES[n % 4] }, icon(ICONS[n % 4]), el("b", {}, String(value)), el("span", {}, label))));
 
 function renderKpis(state) {
-  const t = state.totals;
-  const waiting = state.items.filter(i => i.status === "pending").length;
-  const cards = [["Steps", t.steps], ["Can be automated", t.automatable], ["High risk", t.high_risk],
-                 ["Waiting for a person", waiting]];
-  $("kpis").replaceChildren(...cards.map(([label, value]) =>
-    el("div", { class: "card kpi" }, el("b", {}, String(value)), el("span", {}, label))));
+  const t = state && state.totals;
+  const waiting = t ? state.items.filter(i => i.status === "pending").length : 0;
+  cards("kpis", [["Workflows analysed this session", analysed || "—"],
+    ["Automation opportunities", t ? t.automatable : "—"],
+    ["High-risk steps", t ? t.high_risk : "—"], ["Pending approvals", t ? waiting : "—"]]);
+  const count = level => t ? state.steps.filter(s => s.risk === level).length : "—";
+  cards("riskKpis", [["High risk", count("high")], ["Medium risk", count("medium")], ["Low risk", count("low")]]);
+  $("navCount").textContent = waiting || "";
+  if (!t) return;
+  $("nextTitle").textContent = waiting ? "Decisions are waiting" : "Review the latest analysis";
+  $("nextText").textContent = waiting ? `${waiting} proposed action(s) need a person.` : "No actions are waiting for approval.";
+  $("nextLink").textContent = waiting ? "Open Approval Desk" : "Open Risk & Governance";
+  $("nextLink").href = waiting ? "#approvals" : "#risk";
 }
 
 function renderMap(state) {
-  const width = 520, boxHeight = 52, gap = 26;
-  const height = state.steps.length * (boxHeight + gap);
-  const root = svg("svg", { viewBox: `0 0 ${width} ${height}`, width: "100%", role: "img", "aria-label": "Process map" });
-  state.steps.forEach((step, i) => {
-    const y = i * (boxHeight + gap);
-    const item = itemFor(state, step);
-    if (i > 0) root.append(svg("path", { d: `M${width / 2} ${y - gap} V${y - 4}`, stroke: "#9aa5b3", "stroke-width": 2, fill: "none" }),
-                           svg("path", { d: `M${width / 2 - 5} ${y - 9} L${width / 2} ${y - 3} L${width / 2 + 5} ${y - 9}`, stroke: "#9aa5b3", "stroke-width": 2, fill: "none" }));
-    root.append(svg("rect", { x: 4, y, width: width - 8, height: boxHeight, rx: 8, fill: "#fff", stroke: COLORS[step.risk], "stroke-width": 2 }));
-    root.append(svg("rect", { x: 4, y, width: 8, height: boxHeight, rx: 4, fill: COLORS[step.risk] }));
-    const label = step.text.length > 62 ? step.text.slice(0, 61) + "\u2026" : step.text;
-    root.append(svg("text", { x: 24, y: y + 21 }, `${step.number}. ${label}`));
-    const tags = [step.risk + " risk"];
-    if (step.automatable) tags.push("AUTOMATE");
-    if (item) tags.push("DESK: " + STATUS_TEXT[item.status]);
-    root.append(svg("text", { x: 24, y: y + 40, fill: "#5b6776" }, tags.join("  \u00b7  ")));
+  chosenStep = Math.min(chosenStep, state.steps.length - 1);
+  const nodes = state.steps.map((step, i) => {
+    const node = el("button", { class: "node", style: "border-top-color:" + COLORS[step.risk], "aria-pressed": String(i === chosenStep) },
+      el("b", {}, `${step.number}. ${step.text}`), el("div", { class: "muted" }, step.risk + " risk"));
+    node.onclick = () => { chosenStep = i; renderMap(state); };
+    return node;
   });
-  $("map").replaceChildren(root);
+  const left = $("map").firstChild ? $("map").firstChild.scrollLeft : 0;
+  $("map").replaceChildren(el("div", { class: "flow" }, ...nodes));
+  $("map").firstChild.scrollLeft = left;
+  const step = state.steps[chosenStep];
+  if (!step) return;
+  const notes = [...step.risks, ...step.advice];
+  $("detail").replaceChildren(badge(step.risk, step.risk + " risk"), step.automatable ? badge("automate", "can be automated") : "",
+    el("p", {}, step.text), el("ul", {}, ...(notes.length ? notes : ["No risks found."]).map(n => el("li", {}, n))));
+}
+
+function renderCharts(state) {
+  const total = state.steps.length;
+  const ring = svg("svg", { viewBox: "0 0 42 42", class: "donut", role: "img", "aria-label": "Steps by risk level" });
+  let start = 25;
+  const legend = ["high", "medium", "low"].map(level => {
+    const n = state.steps.filter(s => s.risk === level).length, part = total ? n / total * 100 : 0;
+    ring.append(svg("circle", { cx: 21, cy: 21, r: 15.9155, fill: "none", stroke: COLORS[level], "stroke-width": 6, "stroke-dasharray": `${part} ${100 - part}`, "stroke-dashoffset": start }));
+    start -= part;
+    return badge(level, `${level}: ${n}`);
+  });
+  ring.append(svg("text", { x: 21, y: 23, "text-anchor": "middle", style: "font-size:7px" }, total));
+  $("donut").replaceChildren(ring, el("div", { class: "row" }, ...legend));
+  const cells = [el("div"), el("div", {}, "Can automate"), el("div", {}, "Not flagged")];
+  ["high", "medium", "low"].forEach(level => {
+    cells.push(el("div", {}, level + " risk"), ...[true, false].map(auto => el("div", { class: level },
+      el("b", {}, String(state.steps.filter(s => s.risk === level && !!s.automatable === auto).length)), "steps")));
+  });
+  $("matrix").replaceChildren(el("div", { class: "matrix" }, ...cells));
+}
+
+const CATEGORIES = [
+  ["Privacy risks", s => /personal|privacy|popia|\bpii\b|e-?mail|phone|address|id number|medical|salary|customer details/i.test(s.text + " " + s.risks.join(" ")),
+    "Collect only what is needed, restrict access and set a retention period."],
+  ["Prompt injection risks", s => /inject|message|e-?mail|\bform\b|upload|attachment|document|website|chat|inbox/i.test(s.text + " " + s.risks.join(" ")),
+    "If AI reads this content, treat it as untrusted data and never let it trigger actions on its own."],
+  ["Unsafe automation", s => s.automatable && s.risk !== "low",
+    "Add validation and a way to undo before automating."],
+  ["Human oversight required", s => Boolean(s.item_id) || s.risk === "high",
+    "Name who approves, and record the decision and reason."]
+];
+function renderGovernance(state) {
+  const rank = { high: 0, medium: 1, low: 2 };
+  $("governance").replaceChildren(...CATEGORIES.map(([title, test, safeguard]) => {
+    const found = state.steps.filter(test).sort((a, b) => rank[a.risk] - rank[b.risk]);
+    return el("div", { class: "card", style: "margin-top:12px" },
+      el("h2", {}, `${title} (${found.length})`),
+      el("p", { class: "muted" }, "Safeguard: " + safeguard),
+      ...(found.length ? found.map(step => el("div", { class: "step" },
+        badge(step.risk, step.risk + " severity"), `${step.number}. ${step.text}`)) : [el("p", { class: "muted" }, "Nothing flagged.")]));
+  }));
 }
 
 function renderSteps(state) {
@@ -165,7 +270,7 @@ function renderSteps(state) {
     const notes = [...step.risks, ...step.advice];
     return el("div", { class: "step" },
       badge(step.risk, step.risk + " risk"),
-      step.automatable ? badge("tag", "automate") : "",
+      step.automatable ? badge("automate", "can be automated") : "",
       el("b", {}, `${step.number}. ${step.text}`),
       notes.length ? el("ul", {}, ...notes.map(n => el("li", {}, n))) : el("div", { class: "muted" }, "No risks found."));
   }));
@@ -174,28 +279,38 @@ function renderSteps(state) {
 function renderDesk(state) {
   if (!state.items.length) {
     $("desk").replaceChildren(el("p", { class: "muted" }, "No step needs the assistant's tools."));
+    $("request").replaceChildren(el("p", { class: "muted" }, "No request selected."));
     return;
   }
-  $("desk").replaceChildren(...state.items.map(item => {
-    const rows = Object.entries(item.args).flatMap(([k, v]) => [el("dt", {}, k), el("dd", {}, String(v))]);
-    const card = el("div", { class: "item " + item.status },
-      badge(item.status, STATUS_TEXT[item.status]), el("b", {}, item.tool + " (step " + item.step + ")"),
-      el("dl", {}, ...rows), el("div", { class: "muted" }, item.note));
-    if (item.status === "pending") {
-      const yes = el("button", { class: "yes" }, "Approve");
-      const no = el("button", { class: "no" }, "Deny");
-      yes.onclick = () => decide(item.id, true, item.ref);
-      no.onclick = () => decide(item.id, false, item.ref);
-      card.append(el("div", { class: "row" }, yes, no));
-    }
-    return card;
+  const order = [...state.items].sort((a, b) => (b.status === "pending") - (a.status === "pending"));
+  const item = order.find(i => i.id === chosenItem) || order[0];
+  $("desk").replaceChildren(...order.map(i => {
+    const row = el("button", { class: "pick", "aria-pressed": String(i === item) },
+      el("b", {}, `Step ${i.step}: ${i.tool}`), badge(i.status, STATUS_TEXT[i.status]));
+    row.onclick = () => { chosenItem = i.id; renderDesk(state); };
+    return row;
   }));
+  const step = state.steps.find(s => s.item_id === item.id);
+  const rows = [["Proposed action", item.tool], ...Object.entries(item.args),
+    [item.status === "pending" ? "Why approval is needed" : "Note", item.note]]
+    .flatMap(([k, v]) => [el("dt", {}, k), el("dd", {}, String(v))]);
+  $("request").replaceChildren(badge(item.status, STATUS_TEXT[item.status]),
+    step ? badge(step.risk, step.risk + " risk") : "",
+    el("p", {}, step ? step.text : ""), el("dl", { class: "item" }, ...rows));
+  if (item.status === "pending") {
+    const yes = el("button", { class: "yes" }, "Approve");
+    const no = el("button", { class: "no" }, "Deny");
+    yes.onclick = () => decide(item.id, true, item.ref);
+    no.onclick = () => decide(item.id, false, item.ref);
+    $("request").append(el("div", { class: "row" }, yes, no));
+  }
 }
 
 function render(state) {
-  $("results").hidden = !state.totals;
+  renderKpis(state);
+  document.querySelectorAll(".results").forEach(n => n.hidden = !state.totals);
   if (!state.totals) return;
-  renderKpis(state); renderMap(state); renderSteps(state); renderDesk(state);
+  renderMap(state); renderCharts(state); renderSteps(state); renderGovernance(state); renderDesk(state);
 }
 
 const EVENT_BADGE = { held: "pending", auto: "auto", refused: "blocked", approved: "approved", denied: "denied", failed: "blocked" };
@@ -204,7 +319,7 @@ const EVENT_TEXT = { held: "held for a person", auto: "done within policy", refu
 function renderBanner(check, total) {
   if (check.ok) {
     $("banner").replaceChildren(el("div", { class: "banner ok" },
-      el("b", {}, "Chain intact. "), `${check.entries} of ${total} entries checked, none changed, removed or reordered. Head: ${check.head.slice(0, 16)}\u2026`));
+      el("b", {}, "No tampering found. "), `${check.entries} of ${total} entries checked. Latest fingerprint: ${check.head.slice(0, 16)}\u2026`));
     return;
   }
   $("banner").replaceChildren(el("div", { class: "banner bad" },
@@ -214,6 +329,19 @@ function renderBanner(check, total) {
 
 function renderAudit(data) {
   renderBanner(data.verification, data.total);
+  cards("auditKpis", [["Chain status", data.verification.ok ? "Intact" : "Broken"], ["Recorded events", data.total]]);
+  const decisions = data.entries.filter(e => ["approved", "denied", "failed"].includes(e.event));
+  $("history").replaceChildren(...(decisions.length ? decisions.map(e => el("div", { class: "step" },
+    badge(EVENT_BADGE[e.event], EVENT_TEXT[e.event]), el("b", {}, e.tool),
+    el("div", { class: "muted" }, `${e.decided_by}, ${e.time.slice(0, 16).replace("T", " ")} UTC. ${e.reason || ""}`)))
+    : [el("p", { class: "muted" }, "No decisions in the recent log.")]));
+  $("recent").replaceChildren(...(data.entries.length ? data.entries.slice(0, 5).map(e => el("div", { class: "step" },
+    badge(EVENT_BADGE[e.event] || "", EVENT_TEXT[e.event] || e.event), e.tool))
+    : [el("p", { class: "muted" }, "Nothing recorded yet.")]));
+  $("breakdown").replaceChildren(...Object.keys(EVENT_TEXT).flatMap(key => {
+    const n = data.entries.filter(e => e.event === key).length;
+    return [el("div", {}, `${EVENT_TEXT[key]}: ${n}`), el("div", { class: "bar" }, el("i", { style: `width:${n / (data.entries.length || 1) * 100}%` }))];
+  }));
   if (!data.entries.length) {
     $("audit").replaceChildren(el("p", { class: "muted" }, "Nothing recorded yet. Analyse a workflow to start the log."));
     return;
@@ -224,7 +352,7 @@ function renderAudit(data) {
     return el("tr", {},
       el("td", {}, String(e.seq)),
       el("td", { class: "mono" }, e.time.slice(0, 19).replace("T", " ")),
-      el("td", {}, badge(EVENT_BADGE[e.event] || "tag", EVENT_TEXT[e.event] || e.event)),
+      el("td", {}, badge(EVENT_BADGE[e.event] || "", EVENT_TEXT[e.event] || e.event)),
       el("td", { class: "mono" }, `${e.run} / ${e.item} (step ${e.step})`),
       el("td", {}, el("b", {}, e.tool), el("div", { class: "muted" }, args)),
       el("td", {}, e.decided_by),
@@ -238,8 +366,12 @@ async function refreshAudit() {
   try { renderAudit(await api("/api/audit")); } catch (error) { $("banner").replaceChildren(el("div", { class: "banner bad" }, error.message)); }
 }
 
-async function run(task) {
-  try { render(await task()); } catch (error) { alert(error.message); }
+async function run(task, isNew) {
+  try {
+    const state = await task();
+    if (isNew && state.totals) analysed++;
+    render(state);
+  } catch (error) { alert(error.message); }
   await refreshAudit();
 }
 function decide(id, approve, ref) {
@@ -251,15 +383,28 @@ function decide(id, approve, ref) {
   return run(() => api("/api/decide", { id, approve, ref, by, reason }));
 }
 
-$("analyze").onclick = () => run(() => api("/api/analyze", { text: $("text").value }));
-$("sample").onclick = async () => { $("text").value = (await api("/api/sample")).text; };
+function showPage() {
+  const pages = [...document.querySelectorAll(".page")];
+  const name = pages.some(p => p.dataset.page === location.hash.slice(1)) ? location.hash.slice(1) : "overview";
+  pages.forEach(p => p.hidden = p.dataset.page !== name);
+  document.querySelectorAll("nav a").forEach(a => a.hash === "#" + name ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
+  window.scrollTo(0, 0);
+}
+window.addEventListener("hashchange", showPage);
+
+$("analyze").onclick = () => run(() => api("/api/analyze", { text: $("text").value }), true);
 $("verify").onclick = refreshAudit;
 $("by").value = localStorage.getItem("workflowiq-name") || "";
-refreshAudit();
+const showName = () => $("userName").textContent = $("by").value.trim() || "Reviewer";
+$("by").oninput = showName;
+showName();
 $("file").onchange = async event => {
   const file = event.target.files[0];
   if (file) $("text").value = await file.text();
 };
+showPage();
+renderKpis();
+refreshAudit();
 </script>
 </body>
 </html>
