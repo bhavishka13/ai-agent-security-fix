@@ -8,6 +8,15 @@ Operations, compliance and IT leads at organisations that want to automate manua
 
 They are asking two questions at once: *what can we automate?* and *should we, and how do we do it safely?* Most tools answer only the first.
 
+## How to use it
+
+1. **Enter a workflow:** Paste your organisation's existing workflow into the text area, with each process step on a separate line.
+2. **Analyse the workflow:** Select the analysis option to generate a risk assessment and process map.
+3. **Review automation opportunities:** Examine the Risk and Automation Matrix to identify which steps could be automated and which require closer attention.
+4. **Inspect recommended controls:** Review each step's risk factors and suggested safeguards before deciding whether automation is appropriate.
+5. **Test proposed actions:** Use the Approval Desk to review sensitive actions. Approve or deny requests based on the information presented.
+6. **Review the audit trail:** Open the Black Box Recorder to see what happened, who made each decision and why. Export the records when needed.
+
 ## What it does
 
 1. **Reads a workflow**, one step per line, pasted or loaded from a text file.
