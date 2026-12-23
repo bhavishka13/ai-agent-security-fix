@@ -38,6 +38,18 @@
   .item dt { color:var(--muted); } .item dd { margin:0; word-break:break-word; }
   .muted { color:var(--muted); }
   svg text { font:12px system-ui, sans-serif; }
+  input[type=text] { font:inherit; padding:7px 9px; border:1px solid var(--line); border-radius:8px; min-width:0; }
+  .who { display:grid; grid-template-columns:1fr 1.6fr; gap:8px; margin-bottom:12px; }
+  a.button { font:inherit; border-radius:8px; padding:8px 14px; background:#e8ecf1; color:var(--ink); text-decoration:none; }
+  .banner { border-radius:8px; padding:10px 14px; margin:10px 0; border:1px solid; }
+  .banner.ok { background:#defbe6; border-color:var(--green); }
+  .banner.bad { background:#fff1f1; border-color:var(--red); }
+  .banner ul { margin:6px 0 0; padding-left:20px; }
+  .scroll { overflow-x:auto; }
+  table { border-collapse:collapse; width:100%; font-size:13px; }
+  th, td { text-align:left; padding:6px 8px; border-top:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:600; border-top:0; }
+  td.mono { font-family:ui-monospace, Consolas, monospace; font-size:12px; }
 </style>
 </head>
 <body>
@@ -63,9 +75,27 @@
       <div class="card"><h2>2. Process map</h2><div id="map"></div></div>
       <div class="card"><h2>4. Approval Desk</h2>
         <p class="muted">Every proposed action runs through the sales assistant's real rules. What needs a person waits here.</p>
+        <div class="who">
+          <input id="by" type="text" maxlength="60" placeholder="Your name (goes in the audit log)" autocomplete="name">
+          <input id="reason" type="text" maxlength="300" placeholder="Reason for your next decision (optional)">
+        </div>
         <div id="desk"></div></div>
     </div>
     <div class="card" style="margin-top:18px"><h2>3. Risks and recommendations</h2><div id="steps"></div></div>
+  </section>
+
+  <section class="card">
+    <h2>5. Black Box Recorder</h2>
+    <p class="muted">Every action the assistant did on its own, refused or held, and every approval and denial, is written to a log
+      where each entry is locked to the one before it. Changing, removing or reordering an entry breaks the chain.</p>
+    <div class="row">
+      <button id="verify" class="plain">Verify now</button>
+      <a class="button" href="/api/audit/export?format=jsonl" download>Export log (.jsonl)</a>
+      <a class="button" href="/api/audit/export?format=json" download>Export report (.json)</a>
+    </div>
+    <div id="banner"></div>
+    <div class="scroll"><div id="audit"></div></div>
+    <p class="muted">Check an exported .jsonl offline with <code>python -m workflowiq.blackbox verify FILE</code>.</p>
   </section>
 </main>
 
@@ -167,13 +197,65 @@ function render(state) {
   if (!state.totals) return;
   renderKpis(state); renderMap(state); renderSteps(state); renderDesk(state);
 }
+
+const EVENT_BADGE = { held: "pending", auto: "auto", refused: "blocked", approved: "approved", denied: "denied" };
+const EVENT_TEXT = { held: "held for a person", auto: "done within policy", refused: "refused", approved: "approved", denied: "denied" };
+
+function renderBanner(check, total) {
+  if (check.ok) {
+    $("banner").replaceChildren(el("div", { class: "banner ok" },
+      el("b", {}, "Chain intact. "), `${check.entries} of ${total} entries checked, none changed, removed or reordered. Head: ${check.head.slice(0, 16)}\u2026`));
+    return;
+  }
+  $("banner").replaceChildren(el("div", { class: "banner bad" },
+    el("b", {}, "Tampering detected. "), "The log no longer matches its hashes.",
+    el("ul", {}, ...check.problems.map(p => el("li", {}, `Line ${p.line}: ${p.kind} \u2013 ${p.message}`)))));
+}
+
+function renderAudit(data) {
+  renderBanner(data.verification, data.total);
+  if (!data.entries.length) {
+    $("audit").replaceChildren(el("p", { class: "muted" }, "Nothing recorded yet. Analyse a workflow to start the log."));
+    return;
+  }
+  const head = el("tr", {}, ...["#", "Time (UTC)", "Event", "Run / item", "Action", "Decided by", "Reason and outcome", "Hash"].map(t => el("th", {}, t)));
+  const rows = data.entries.map(e => {
+    const args = Object.entries(e.args).map(([k, v]) => `${k}=${v}`).join(", ");
+    return el("tr", {},
+      el("td", {}, String(e.seq)),
+      el("td", { class: "mono" }, e.time.slice(0, 19).replace("T", " ")),
+      el("td", {}, badge(EVENT_BADGE[e.event] || "tag", EVENT_TEXT[e.event] || e.event)),
+      el("td", { class: "mono" }, `${e.run} / ${e.item} (step ${e.step})`),
+      el("td", {}, el("b", {}, e.tool), el("div", { class: "muted" }, args)),
+      el("td", {}, e.decided_by),
+      el("td", {}, e.reason, el("div", { class: "muted" }, e.outcome)),
+      el("td", { class: "mono", title: e.hash }, e.hash.slice(0, 10)));
+  });
+  const note = data.total > data.entries.length ? `Showing the newest ${data.entries.length} of ${data.total} entries.` : `${data.total} entries, newest first.`;
+  $("audit").replaceChildren(el("table", {}, el("thead", {}, head), el("tbody", {}, ...rows)), el("p", { class: "muted" }, note));
+}
+async function refreshAudit() {
+  try { renderAudit(await api("/api/audit")); } catch (error) { $("banner").replaceChildren(el("div", { class: "banner bad" }, error.message)); }
+}
+
 async function run(task) {
   try { render(await task()); } catch (error) { alert(error.message); }
+  await refreshAudit();
 }
-const decide = (id, approve) => run(() => api("/api/decide", { id, approve }));
+function decide(id, approve) {
+  const by = $("by").value.trim();
+  if (!by) { alert("Enter your name first. It is written to the audit log next to your decision."); $("by").focus(); return; }
+  localStorage.setItem("workflowiq-name", by);
+  const reason = $("reason").value.trim();
+  $("reason").value = "";
+  return run(() => api("/api/decide", { id, approve, by, reason }));
+}
 
 $("analyze").onclick = () => run(() => api("/api/analyze", { text: $("text").value }));
 $("sample").onclick = async () => { $("text").value = (await api("/api/sample")).text; };
+$("verify").onclick = refreshAudit;
+$("by").value = localStorage.getItem("workflowiq-name") || "";
+refreshAudit();
 $("file").onchange = async event => {
   const file = event.target.files[0];
   if (file) $("text").value = await file.text();
