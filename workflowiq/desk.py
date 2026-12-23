@@ -15,6 +15,10 @@ from dataclasses import dataclass, field
 from assistant import Request, handle
 from assistant.model import ObedientModel
 
+from .blackbox import Recorder
+
+SYSTEM = "system (assistant rules)"
+
 
 @dataclass
 class Item:
@@ -30,6 +34,13 @@ class Item:
 class Desk:
     customer_id: str
     items: list[Item] = field(default_factory=list)
+    recorder: Recorder | None = None  # when set, every outcome and decision is written to the audit log
+    run: str = ""  # tells apart the workflows in one audit log
+
+    def _record(self, event: str, item: Item, decided_by: str, reason: str = "", outcome: str = ""):
+        if self.recorder is not None:
+            self.recorder.record(event, run=self.run, item=item.id, step=item.step, tool=item.tool, args=item.args,
+                                 status=item.status, decided_by=decided_by, reason=reason, outcome=outcome)
 
     def _run(self, tool: str, args: dict, approver):
         # The stand-in model turns one ACTION line into one action, the same way the tests do.
@@ -58,20 +69,28 @@ class Desk:
         else:
             item.note = result.log[-1] if result.log else "Refused by the assistant's rules."
         self.items.append(item)
+        event, reason = {
+            "pending": ("held", "The assistant's rules need a person to decide this."),
+            "auto": ("auto", "Within the assistant's rules, so it was done without asking."),
+            "blocked": ("refused", "The assistant's rules do not allow this action."),
+        }[item.status]
+        self._record(event, item, SYSTEM, reason, item.note)
         return item
 
-    def decide(self, item_id: int, approve: bool) -> Item:
-        """A person says yes or no to one pending item."""
+    def decide(self, item_id: int, approve: bool, by: str = "unidentified user", reason: str = "") -> Item:
+        """A person says yes or no to one pending item. by and reason go into the audit log."""
         item = next((i for i in self.items if i.id == item_id), None)
         if item is None or item.status != "pending":
             raise ValueError("That item is not waiting for a decision.")
         if not approve:
             item.status = "denied"
             item.note = "A person said no. Nothing was done."
+            self._record("denied", item, by, reason, item.note)
             return item
         result = self._run(item.tool, item.args, lambda action: True)
         item.status = "approved"
         item.note = result.log[-1] if result.log else "Approved."
+        self._record("approved", item, by, reason, item.note)
         return item
 
 

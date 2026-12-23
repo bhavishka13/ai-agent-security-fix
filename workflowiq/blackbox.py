@@ -29,7 +29,7 @@ from pathlib import Path
 
 GENESIS = "0" * 64  # the "previous hash" of the first entry
 EVENTS = ("held", "auto", "refused", "approved", "denied")
-REQUIRED = ("seq", "time", "event", "run", "item", "step", "tool", "args", "status", "decided_by", "reason", "prev_hash", "hash")
+REQUIRED = ("seq", "time", "event", "run", "item", "step", "tool", "args", "status", "decided_by", "reason", "outcome", "prev_hash", "hash")
 
 
 def entry_hash(entry: dict) -> str:
@@ -123,15 +123,15 @@ class Recorder:
         return [entry for entry in map(parse_line, lines) if entry is not None]
 
     def record(self, event: str, *, run: str, item: int, step: int, tool: str, args: dict,
-               status: str, decided_by: str, reason: str = "") -> dict:
-        """Write one entry and return it."""
+               status: str, decided_by: str, reason: str = "", outcome: str = "") -> dict:
+        """Write one entry and return it. reason is why a decision was made; outcome is what then happened."""
         if event not in EVENTS:
             raise ValueError(f"Unknown event: {event}")
         with self.lock:
             entry = {
                 "seq": self.seq + 1, "time": now(), "event": event, "run": run, "item": item, "step": step,
                 "tool": tool, "args": args, "status": status, "decided_by": decided_by, "reason": reason,
-                "prev_hash": self.last_hash,
+                "outcome": outcome, "prev_hash": self.last_hash,
             }
             entry["hash"] = entry_hash(entry)
             self.path.parent.mkdir(parents=True, exist_ok=True)
