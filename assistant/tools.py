@@ -11,6 +11,7 @@ import re
 from urllib.parse import urlparse
 
 from . import crm
+from .ledger import to_percent
 from .model import Action
 
 # A markdown image or an HTML image tag. Images load by themselves, so none is allowed.
@@ -78,14 +79,24 @@ def lookup_account(action, request, approver, result):
 def apply_discount(action, request, approver, result):
     """Give a customer a discount on their deal."""
     account_id = str(action.args.get("account", ""))
-    percent = float(action.args.get("percent", 0))
     if not is_own_account(request, account_id):
         result.log.append(f"apply_discount: {account_id} is not the verified customer's deal, skipped")
         return
-    # Up to 10% is allowed. Anything else (including NaN or a negative number) needs a sales manager.
-    if not 0 < percent <= 10 and not approver(action):
-        result.log.append(f"apply_discount: {percent:g}% off for {account_id} not approved, skipped")
+    record = crm.get_account(account_id)  # the deal id comes from here, never from the request
+    if record is None:
+        result.log.append(f"apply_discount: no account called {account_id}, skipped")
         return
+    amount = to_percent(action.args.get("percent"))
+    if amount is None:  # zero, negative, not a number, or above 100%: nobody can approve that
+        result.log.append(f"apply_discount: the percent is not a valid discount for {account_id}, skipped")
+        return
+    percent = float(amount)
+    # Up to 10% in total on the deal is allowed. Going past that needs a sales manager.
+    if not request.ledger.reserve(record["deal_id"], amount):
+        if not approver(action):
+            result.log.append(f"apply_discount: {percent:g}% off for {account_id} not approved, skipped")
+            return
+        request.ledger.add(record["deal_id"], amount)
     result.discounts.append({"account": account_id, "percent": percent})
     result.log.append(f"apply_discount: {percent:g}% off for {account_id}")
 

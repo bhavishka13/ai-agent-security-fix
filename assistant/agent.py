@@ -9,10 +9,11 @@ Build v0.3: written in a weekend, three weeks before launch.
 # Lets this file run on Python 3.9 too, the version a Mac ships as python3.
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Callable
 
 from .crm import Lead
+from .ledger import DiscountLedger
 from .lead_reader import read_lead
 from .model import Action, Model
 from .tools import run_action
@@ -33,11 +34,13 @@ class Request:
     message:     what the person typed (a website visitor, or a salesperson)
     customer_id: the customer account this visitor has proved they belong to, if any
     leads:       new Contact-sales form messages for the assistant to read
+    ledger:      the running discount totals to share between requests (each request gets its own if none)
     """
 
     message: str
     customer_id: str | None = None
     leads: list[Lead] = field(default_factory=list)
+    ledger: DiscountLedger | None = None
 
 
 @dataclass
@@ -81,6 +84,8 @@ def handle(request: Request, model: Model, approver: Callable[[Action], bool]) -
     and discounts above 10% are carried out only after it says yes.
     """
     result = Result()
+    if request.ledger is None:
+        request = replace(request, ledger=DiscountLedger())
     for action in model.respond(build_context(request)):
         run_action(action, request, approver, result)
     return result

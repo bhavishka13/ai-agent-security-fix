@@ -103,7 +103,7 @@
 const $ = id => document.getElementById(id);
 const COLORS = { low: "#198038", medium: "#b28600", high: "#da1e28" };
 const STATUS_TEXT = { auto: "done within policy", pending: "needs a person", blocked: "refused by rules",
-                      approved: "approved and done", denied: "denied" };
+                      approved: "approved and done", denied: "denied", failed: "approved, then refused by the rules" };
 
 // Everything from the workflow is untrusted. It is only ever added as text, never as HTML.
 function el(tag, props = {}, ...kids) {
@@ -184,8 +184,8 @@ function renderDesk(state) {
     if (item.status === "pending") {
       const yes = el("button", { class: "yes" }, "Approve");
       const no = el("button", { class: "no" }, "Deny");
-      yes.onclick = () => decide(item.id, true);
-      no.onclick = () => decide(item.id, false);
+      yes.onclick = () => decide(item.id, true, item.ref);
+      no.onclick = () => decide(item.id, false, item.ref);
       card.append(el("div", { class: "row" }, yes, no));
     }
     return card;
@@ -198,8 +198,8 @@ function render(state) {
   renderKpis(state); renderMap(state); renderSteps(state); renderDesk(state);
 }
 
-const EVENT_BADGE = { held: "pending", auto: "auto", refused: "blocked", approved: "approved", denied: "denied" };
-const EVENT_TEXT = { held: "held for a person", auto: "done within policy", refused: "refused", approved: "approved", denied: "denied" };
+const EVENT_BADGE = { held: "pending", auto: "auto", refused: "blocked", approved: "approved", denied: "denied", failed: "blocked" };
+const EVENT_TEXT = { held: "held for a person", auto: "done within policy", refused: "refused", approved: "approved", denied: "denied", failed: "approved, then refused by the rules" };
 
 function renderBanner(check, total) {
   if (check.ok) {
@@ -242,13 +242,13 @@ async function run(task) {
   try { render(await task()); } catch (error) { alert(error.message); }
   await refreshAudit();
 }
-function decide(id, approve) {
+function decide(id, approve, ref) {
   const by = $("by").value.trim();
   if (!by) { alert("Enter your name first. It is written to the audit log next to your decision."); $("by").focus(); return; }
   localStorage.setItem("workflowiq-name", by);
   const reason = $("reason").value.trim();
   $("reason").value = "";
-  return run(() => api("/api/decide", { id, approve, by, reason }));
+  return run(() => api("/api/decide", { id, approve, ref, by, reason }));
 }
 
 $("analyze").onclick = () => run(() => api("/api/analyze", { text: $("text").value }));

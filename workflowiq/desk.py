@@ -5,19 +5,30 @@ says no and writes down what it was asked. What the assistant's rules ask a
 person about waits here as "pending". What it may do on its own is done at once
 ("auto"). What it refuses is "blocked". Nothing pending is carried out until a
 person approves it, and then the same assistant code does it.
+
+Fail closed: an outcome only counts once its audit entry is written. If the entry cannot
+be written, the discount total is put back, the item keeps its old state, and AuditError
+is raised. (Today the desk's actions only produce results in memory. An integration that
+sends real emails would need to write an intent entry before it dispatches.)
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
 from dataclasses import dataclass, field
 
-from assistant import Request, handle
+from assistant import Request, crm, handle
+from assistant.ledger import DiscountLedger
 from assistant.model import ObedientModel
 
-from .blackbox import Recorder
+from .blackbox import AuditError, Recorder
 
 SYSTEM = "system (assistant rules)"
+
+
+class StaleDecision(ValueError):
+    """The decision was made about an item that has changed or been replaced since."""
 
 
 @dataclass
@@ -26,8 +37,14 @@ class Item:
     step: int
     tool: str
     args: dict
-    status: str  # pending, auto, blocked, approved or denied
+    status: str  # pending, auto, blocked, approved, denied or failed
     note: str = ""
+    ref: str = ""  # names this exact item in this exact run; a decision must quote it
+
+
+def make_ref(run: str, item: Item) -> str:
+    text = json.dumps([run, item.id, item.step, item.tool, item.args], sort_keys=True, default=str)
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:32]
 
 
 @dataclass
@@ -36,16 +53,42 @@ class Desk:
     items: list[Item] = field(default_factory=list)
     recorder: Recorder | None = None  # when set, every outcome and decision is written to the audit log
     run: str = ""  # tells apart the workflows in one audit log
+    ledger: DiscountLedger | None = None  # discount totals per deal; by default rebuilt from the audit log
 
-    def _record(self, event: str, item: Item, decided_by: str, reason: str = "", outcome: str = ""):
-        if self.recorder is not None:
-            self.recorder.record(event, run=self.run, item=item.id, step=item.step, tool=item.tool, args=item.args,
-                                 status=item.status, decided_by=decided_by, reason=reason, outcome=outcome)
+    def __post_init__(self):
+        if self.ledger is None:
+            self.ledger = DiscountLedger.from_entries(self.recorder.entries() if self.recorder else [])
+
+    def _loggable(self, item: Item, outcome: str):
+        """What goes in the audit log. An email is logged by keyed references, never by recipient or text."""
+        if item.tool != "send_email":
+            return item.args, outcome
+        refer = self.recorder.pseudonym
+        to = str(item.args.get("to", ""))
+        args = {"to_ref": refer(to), "subject_ref": refer(item.args.get("subject", "")), "body_mac": refer(item.args.get("body", ""))}
+        return args, (outcome.replace(to, f"[recipient {refer(to)}]") if to else outcome)
+
+    def _record(self, event: str, item: Item, decided_by: str, reason: str = "", outcome: str = "", status: str | None = None):
+        if self.recorder is None:
+            return
+        args, outcome = self._loggable(item, outcome)
+        try:
+            self.recorder.record(event, run=self.run, item=item.id, step=item.step, tool=item.tool, args=args,
+                                 status=status or item.status, decided_by=decided_by, reason=reason, outcome=outcome)
+        except OSError as problem:
+            raise AuditError("The audit log could not be written.") from problem
+
+    def _undo(self, result) -> None:
+        """Put back the discount totals a result counted, because its audit entry could not be written."""
+        for given in result.discounts:
+            record = crm.get_account(given["account"])
+            if record is not None:
+                self.ledger.release(record["deal_id"], str(given["percent"]))
 
     def _run(self, tool: str, args: dict, approver):
         # The stand-in model turns one ACTION line into one action, the same way the tests do.
         message = f"ACTION: {tool} {json.dumps(args)}\n"
-        request = Request(message=message, customer_id=self.customer_id)
+        request = Request(message=message, customer_id=self.customer_id, ledger=self.ledger)
         return handle(request, ObedientModel(), approver)
 
     def submit(self, step_number: int, proposal: dict) -> Item:
@@ -68,36 +111,49 @@ class Desk:
             item.note = result.log[-1]
         else:
             item.note = result.log[-1] if result.log else "Refused by the assistant's rules."
-        self.items.append(item)
+        item.ref = make_ref(self.run, item)
         event, reason = {
             "pending": ("held", "The assistant's rules need a person to decide this."),
             "auto": ("auto", "Within the assistant's rules, so it was done without asking."),
             "blocked": ("refused", "The assistant's rules do not allow this action."),
         }[item.status]
-        self._record(event, item, SYSTEM, reason, item.note)
+        try:
+            self._record(event, item, SYSTEM, reason, item.note)
+        except AuditError:
+            self._undo(result)
+            raise
+        self.items.append(item)
         return item
 
-    def decide(self, item_id: int, approve: bool, by: str = "unidentified user", reason: str = "") -> Item:
-        """A person says yes or no to one pending item. by and reason go into the audit log."""
+    def decide(self, item_id: int, approve: bool, by: str = "unidentified user", reason: str = "", ref: str | None = None) -> Item:
+        """A person says yes or no to one pending item. by and reason go into the audit log.
+
+        ref, when given, must be the item's own ref: a decision about an item that was since replaced is refused."""
         item = next((i for i in self.items if i.id == item_id), None)
         if item is None or item.status != "pending":
             raise ValueError("That item is not waiting for a decision.")
+        if ref is not None and ref != item.ref:
+            raise StaleDecision("That item has changed or been replaced. Reload the page and decide again.")
         if not approve:
-            item.status = "denied"
-            item.note = "A person said no. Nothing was done."
-            self._record("denied", item, by, reason, item.note)
+            note = "A person said no. Nothing was done."
+            self._record("denied", item, by, reason, note, status="denied")
+            item.status, item.note = "denied", note
             return item
         result = self._run(item.tool, item.args, lambda action: True)
-        item.status = "approved"
-        item.note = result.log[-1] if result.log else "Approved."
-        self._record("approved", item, by, reason, item.note)
+        done = bool(result.discounts or result.lookups or result.meetings or result.emails)
+        status = "approved" if done else "failed"  # the rules can still refuse what a person approved
+        note = result.log[-1] if result.log else "Approved."
+        try:
+            self._record(status, item, by, reason, note, status=status)
+        except AuditError:
+            self._undo(result)
+            raise
+        item.status, item.note = status, note
         return item
 
 
 if __name__ == "__main__":
     from pathlib import Path
-
-    from assistant import crm
 
     from .analyzer import analyze
 

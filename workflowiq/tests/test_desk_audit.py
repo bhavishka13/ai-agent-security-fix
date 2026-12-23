@@ -90,6 +90,12 @@ class Client:
             return problem.code, problem.read(), problem.headers
 
     def json(self, path, body=None):
+        # A decision now names the exact item it is about (its "ref", Finding 3). Add it for a real item,
+        # so each test still sends the id, the choice and the name it always did.
+        if path == "/api/decide" and isinstance(body, dict) and type(body.get("id")) is int and "ref" not in body:
+            state = json.loads(self.call("/api/state")[1])
+            ref = next((i["ref"] for i in state["items"] if i["id"] == body["id"]), None)
+            body = {**body, "ref": ref} if ref else body
         status, content, _ = self.call(path, body)
         return status, json.loads(content)
 
